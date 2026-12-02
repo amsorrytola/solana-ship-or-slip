@@ -22,6 +22,8 @@ export interface ServiceCtx {
   minMarketSecs?: number;
   voidGraceSecs?: number;
   log?: (msg: string) => void;
+  /** Extra infra wallets (e.g. the relayer) excluded from on-chain milestone counts. */
+  excludeWallets?: string[];
 }
 
 export function defaultFetchDeps(): FetchDeps {
@@ -101,7 +103,9 @@ export async function keeperTick(ctx: ServiceCtx, now = Math.floor(Date.now() / 
         store.update(p.id, { market: l.market.toBase58(), launchSig: sig });
         out.push({ pledge: p.id, action: "launch", sig, detail: l.market.toBase58() });
       } else if (v.status === "resolvable" && !p.resolution) {
-        const evidence = await fetchEvidence(p.spec, ctx.fetchDeps ?? defaultFetchDeps());
+        const deps = ctx.fetchDeps ?? defaultFetchDeps();
+        const infra = [ctx.keeper.publicKey.toBase58(), ...(ctx.house ? [ctx.house.publicKey.toBase58()] : []), ...(ctx.excludeWallets || [])];
+        const evidence = await fetchEvidence(p.spec, { ...deps, excludeWallets: [...(deps.excludeWallets || []), ...infra] });
         const verdict = evaluate(evidence);
         const hash = evidenceHash(evidence);
         const evidenceFile = store.saveEvidence(p.vault, evidence, hash);
