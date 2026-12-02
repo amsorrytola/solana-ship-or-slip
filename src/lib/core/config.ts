@@ -81,7 +81,11 @@ export function loadOrCreateKeypair(name: string): Keypair {
 /** Collateral mint per cluster. Localnet uses our own mock USDC (keys/mock-usdc-mint.json). */
 export function usdcMint(c: Cluster = cluster()): PublicKey {
   if (process.env.USDC_MINT) return new PublicKey(process.env.USDC_MINT);
-  if (c === "devnet") return DEVNET_MUSDC;
+  if (c === "devnet") {
+    // Our own devnet mock USDC (keys/mock-usdc-mint-devnet.json, faucet key = mint authority) if created
+    // by scripts/devnet-setup.ts; otherwise the pm-AMM team's devnet mUSDC.
+    try { return loadKeypair("mock-usdc-mint-devnet").publicKey; } catch { return DEVNET_MUSDC; }
+  }
   if (c === "mainnet-beta") return MAINNET_USDC;
   return loadKeypair("mock-usdc-mint").publicKey;
 }
