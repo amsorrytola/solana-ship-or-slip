@@ -35,9 +35,24 @@ The keeper takes the snapshot at the deadline and stores it as canonical JSON (`
 - **Accountability signal** (life after the hackathon): `/api/signal/<owner>/<repo>` returns a repo's record (pledges, shipped/slipped, market odds at launch vs outcome, evidence hashes), and `/api/badge/<owner>/<repo>` serves a README badge. The goal is a public, money-backed ship record for any funded build: hackathon teams, grants, bounties, and Spark/Backable raises ("will this funded team ship v2 by T?").
 - **Guardrails:** $5 per stake, $25 per pot and $5 per trade; a team can only take YES on its own pledge.
 
-## Honest metrics
+## What's real
 
-Everything below comes from local-validator runs against the **byte-identical mainnet binary**. There is **no mainnet usage yet**, and the traction page reports only what the indexer finds on the configured cluster.
+- **Devnet (Dec 2, 2026): one full lifecycle on the live devnet pm-AMM program, run through the app's own API.** Every transaction signature is in [docs/DEVNET-RUN.md](docs/DEVNET-RUN.md). The sequence:
+  - a pledge was created and the team staked YES through `/api/tx` + `/api/relay`;
+  - nobody doubted, so the keeper's disclosed house wallet seeded $1 NO;
+  - the keeper launched the market and 3 outside wallets traded 4 times through the app (one sold out early);
+  - the keeper resolved from on-chain evidence with its sha256 in the memo, then settled;
+  - the winner claimed, and the outside traders redeemed their tokens.
+
+  The same run covered a void (a resolver nobody can sign for, so it was voided after the grace period and both stakers got pro-rata refunds) and a one-sided `refund_bet`.
+  - All 5 user wallets held **0 SOL**; the relayer paid every fee.
+  - The collateral is our own devnet mock USDC, so it is test money.
+  - The markets ran 10 minutes, not the app's ≥ 1 h default, so the whole lifecycle fit in one session.
+  - These are our own test wallets. They are **not** traction.
+- **Local:** the integration tests run against the **byte-identical mainnet binary** (numbers below).
+- **Mainnet:** nothing yet. There are no mainnet transactions and no real users. The traction page reports only what the indexer finds on the configured cluster.
+
+## Honest metrics
 
 | Measured (local, mainnet binary) | Value |
 |---|---|
