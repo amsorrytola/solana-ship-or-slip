@@ -8,8 +8,9 @@
  *                       commit has >= 1 check run and every check run passed
  *   - program_deployed  a Solana program deployed or upgraded in the window, executable at
  *                       the deadline, and named in the repo README
- *   - program_users     the program got >= N distinct *external* fee payers in the window
- *                       (team wallets + upgrade authority excluded)
+ *   - program_users     the program got >= N distinct *external* signer wallets in the window
+ *                       (team wallets, upgrade authority and Ship-or-Slip infra excluded).
+ *                       Signers, not fee payers: sponsored-gas apps (like ours) pay fees for users.
  */
 import { createHash } from "node:crypto";
 import { Connection, PublicKey } from "@solana/web3.js";
@@ -60,7 +61,7 @@ export const TEMPLATES: Record<TemplateId, TemplateInfo> = {
       const p = s.params as ProgramUsersParams;
       return `${s.repo}'s program ${short(p.programId)} gets ${p.minWallets}+ distinct outside wallets on ${p.cluster}`;
     },
-    objective: "Solana RPC: distinct fee payers of successful txs, team wallets excluded",
+    objective: "Solana RPC: distinct signers of successful txs, team + infra wallets excluded",
   },
 };
 
@@ -163,6 +164,8 @@ export interface FetchDeps {
   githubToken?: string;
   connectionFor?: (cluster: SolCluster) => Connection;
   maxSignatures?: number;
+  /** Infra wallets (keeper, relayer, house) never counted as outside users. */
+  excludeWallets?: string[];
 }
 
 async function gh<T>(deps: FetchDeps, path: string, accept = "application/vnd.github+json"): Promise<T> {
@@ -229,7 +232,7 @@ export async function fetchEvidence(spec: MilestoneSpec, deps: FetchDeps = {}): 
 
   // program_users
   const up = spec.params as ProgramUsersParams;
-  const excluded = new Set([...(up.teamWallets || []), ...(upgradeAuthority ? [upgradeAuthority] : [])]);
+  const excluded = new Set([...(up.teamWallets || []), ...(deps.excludeWallets || []), ...(upgradeAuthority ? [upgradeAuthority] : [])]);
   const max = deps.maxSignatures ?? 1000;
   const sigs: string[] = [];
   let before: string | undefined;
@@ -246,8 +249,10 @@ export async function fetchEvidence(spec: MilestoneSpec, deps: FetchDeps = {}): 
   const payers = new Set<string>();
   for (const sig of sigs.slice(0, max)) {
     const tx = await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
-    const keys = tx?.transaction.message.staticAccountKeys;
-    if (keys?.[0]) payers.add(keys[0].toBase58());
+    const msg = tx?.transaction.message;
+    if (!msg) continue;
+    const nSigners = msg.header.numRequiredSignatures;
+    msg.staticAccountKeys.slice(0, nSigners).forEach((k) => payers.add(k.toBase58()));
   }
   ev.sources.push(`rpc:${up.cluster}:getSignaturesForAddress:${programId.toBase58()}`);
   ev.data = {
