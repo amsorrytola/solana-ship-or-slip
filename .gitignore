@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+keys/
+test-ledger/
+fixtures/*.so
+data/
+*.log
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo
+.validator/
