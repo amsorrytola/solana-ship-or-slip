@@ -31,3 +31,12 @@
 2. Devnet mode: fund the keeper, relayer and house with devnet SOL (faucet.solana.com, GitHub login, done manually) and use the mUSDC faucet. Then run the same flows and the indexer on devnet for explorer links.
 3. Exact swap quotes via simulation, and a hosted DB plus deploy (Vercel + a keeper worker).
 4. Mainnet: only after an explicit go-ahead (it needs ~0.05 SOL per vault and a funded relayer).
+
+## 2026-12-02: devnet run
+- The keeper's 2 devnet SOL was split: keeper 1.17, relayer 0.5, house 0.2, faucet 0.13. We created our own devnet mock USDC mint (`4VyYGTj5…`).
+- `scripts/devnet-run.ts` ran the app flow on the devnet pm-AMM program. Every signature is in [DEVNET-RUN.md](DEVNET-RUN.md).
+  - **A** (app pledge, full lifecycle): team YES through the app relayer, then the house NO seed, keeper launch (66.7%), 4 outsider swaps through the app (price moved to 87.9%), keeper resolve (evidence hash in the memo), settle, `claim_bet` and 3× `claim_winnings`.
+  - **B**: void after the 300 s grace, then 2 pro-rata refunds (1.63/2 each).
+  - **C**: one-sided `refund_bet`.
+- Total SOL spent was about 0.08 (vault and market rent, ATAs, fees). Remaining: keeper 1.106, relayer 0.489, house 0.200, faucet 0.124.
+- Fixes found along the way: `program_users` now counts distinct *signers* (relayed users don't pay fees) and excludes infra wallets. The faucet mints our devnet mock USDC. Scripts now exit cleanly (an open websocket kept them alive).
