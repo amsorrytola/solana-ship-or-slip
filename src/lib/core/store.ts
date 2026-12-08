@@ -25,6 +25,8 @@ export interface Pledge {
   resolution?: ResolutionRecord;
   settleSig?: string;
   voidSig?: string;
+  /** Created by the devnet demo user (DEMO_MODE), labelled in the UI. */
+  demo?: boolean;
 }
 
 export interface ResolutionRecord {
