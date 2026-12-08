@@ -37,6 +37,13 @@ The keeper takes the snapshot at the deadline and stores it as canonical JSON (`
 
 ## What's real
 
+- **Devnet browser demo (Dec 8, 2026): a pledge created, traded, resolved from GitHub and claimed entirely through the browser UI.** Playwright drove the running app in three browsers (team, doubter, outsider), each with an in-browser devnet demo wallet holding 0 SOL:
+  - the team pledged "`justwasif/drift` publishes a GitHub release with every CI check passing" (due in 15 min) and staked 2 test USDC on YES;
+  - a doubter staked 3 on NO; the keeper launched the pot as a pm-AMM market at 40%; the outsider bought SLIP for 2 (price went to 19%);
+  - at the deadline the keeper read GitHub's releases API, found no release in the window, and resolved **NO** with the evidence sha256 in the memo, then settled;
+  - the doubter claimed 5.21 USDC for a 3 USDC stake, and the outsider redeemed 2.76 SLIP.
+
+  All 13 signatures, plus the evidence JSON, are in [docs/DEVNET-RUN.md](docs/DEVNET-RUN.md#browser-demo-run-dec-8-2026-pledge-drift-byykg-resolved-from-github). The sign-in was the **devnet demo user** (see below), not GitHub OAuth. The demo video is cut from this run.
 - **Devnet (Dec 2, 2026): one full lifecycle on the live devnet pm-AMM program, run through the app's own API.** Every transaction signature is in [docs/DEVNET-RUN.md](docs/DEVNET-RUN.md). The sequence:
   - a pledge was created and the team staked YES through `/api/tx` + `/api/relay`;
   - nobody doubted, so the keeper's disclosed house wallet seeded $1 NO;
@@ -50,7 +57,9 @@ The keeper takes the snapshot at the deadline and stores it as canonical JSON (`
   - The markets ran 10 minutes, not the app's ≥ 1 h default, so the whole lifecycle fit in one session.
   - These are our own test wallets. They are **not** traction.
 - **Local:** the integration tests run against the **byte-identical mainnet binary** (numbers below).
-- **Mainnet:** nothing yet. There are no mainnet transactions and no real users. The traction page reports only what the indexer finds on the configured cluster.
+- **GitHub OAuth:** the real OAuth app is configured. Pledging requires a GitHub login that is an **admin** of a **public** repo, checked against the GitHub API. The OAuth round-trip has not been exercised in a browser yet, because it can't be automated headlessly with the owner's account.
+- **Mainnet:** nothing yet. There are no mainnet transactions and no real users. The traction page reports only what the indexer finds on the configured cluster, and on devnet it says plainly that every wallet is ours.
+- **Not built:** hosting (the store is a JSON file), exact swap quotes, the 18+/geo gate, and a PDA resolver.
 
 ## Honest metrics
 
@@ -82,20 +91,42 @@ pnpm indexer                              # separate terminal
 
 Tests:
 ```bash
-pnpm test                                 # unit
+pnpm test                                 # unit (14)
 pnpm test:integration                     # ~22 min, waits on the real clock (min market duration ~7 min, void grace 5 min)
 ```
 
 Config lives in `.env.local` (see `.env.example`). `CLUSTER=localnet|devnet|mainnet-beta`. Mainnet is refused unless `ALLOW_MAINNET=1` is set.
 
-**Devnet mode:** `CLUSTER=devnet` uses the pm-AMM devnet mUSDC mint (`3WQ8…`), and the faucet button proxies the pm-AMM team's mUSDC faucet. Keeper and relayer keys need devnet SOL, which you can get from faucet.solana.com (public RPC airdrops are closed).
+**Devnet mode:** `CLUSTER=devnet` uses our own devnet mock USDC if `keys/mock-usdc-mint-devnet.json` exists (the faucet key is its mint authority). Otherwise it uses the pm-AMM devnet mUSDC mint (`3WQ8…`), and the faucet button proxies the pm-AMM team's mUSDC faucet. Keeper and relayer keys need devnet SOL, which you can get from faucet.solana.com (public RPC airdrops are closed).
+
+**Devnet demo mode** (for judges, and for the recorded demo): set `CLUSTER=devnet DEMO_MODE=1 DEMO_REPOS=owner/repo[,…]`. It is refused on any other cluster.
+- "Continue as devnet demo user" appears next to GitHub sign-in. The demo user can pledge **only** on the repos the operator lists in `DEMO_REPOS`, and it skips the GitHub admin check, so its pledges carry a "devnet demo" label.
+- A "Devnet demo wallet" (a burner keypair in the browser's localStorage) appears in the wallet picker, so a browser without an extension can sign. It holds no SOL, because the relayer pays.
+- A banner on every page says it's devnet test money. Everything else is unchanged: every stake, trade, resolution and claim is a real devnet transaction.
+
+## Demo video
+
+`video/ship-or-slip-demo-16x9.mp4` (1280×720, 2:55, silent, captioned) and `video/ship-or-slip-short-9x16.mp4` (720×1280, 0:29, result first) are cut from Playwright recordings of the devnet browser demo above. The voice-over script is [docs/SCRIPT.md](docs/SCRIPT.md). Sped-up parts are labelled; nothing in the UI was edited. To re-record and re-render:
+
+```bash
+# 1. app + keeper on devnet in demo mode (keeper/relayer/faucet keys need devnet SOL)
+export CLUSTER=devnet DEMO_MODE=1 DEMO_REPOS=owner/repo MIN_MARKET_SECS=600 FAUCET_PER_DAY=12 NEXTAUTH_URL=http://localhost:3100
+npx next build && npx next start -p 3100 &
+KEEPER_INTERVAL_SECS=15 npx tsx scripts/keeper.ts &
+# 2. record (~20 min: pledge, doubt, wait for launch, trade, wait for the deadline, claims, proof pages)
+DEMO_REPO=owner/repo node video/record.mjs          # raw clips + marks + signatures in video/raw/ (gitignored)
+# 3. render (ffmpeg + Chrome for title cards / captions); edit points are in video/scenes.mjs
+node video/render.mjs                                # or: long | short
+```
+On NixOS the scripts use the system Chrome (`CHROME_PATH` overrides).
 
 ## Layout
 
 ```
 src/lib/core/    kit (SDK wrapper) · relayer · milestones · service (pledge + keeper) · indexer · store · config
 src/app/         Next.js pages + API routes (pledges, tx, relay, faucet, evidence, traction, signal, badge, auth)
-scripts/         local-validator.sh · setup-local · keeper · indexer
+scripts/         local-validator.sh · setup-local · keeper · indexer · devnet-run · balances
+video/           record.mjs (Playwright) · scenes.mjs (edit list) · render.mjs (ffmpeg) · the two mp4s
 test/            unit/ + integration/ (local validator, mainnet binary)
-docs/PROGRESS.md running log
+docs/            PROGRESS.md (log) · DEVNET-RUN.md (every devnet signature) · SCRIPT.md (video voice-over)
 ```
