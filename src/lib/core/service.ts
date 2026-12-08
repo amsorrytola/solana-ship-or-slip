@@ -39,7 +39,7 @@ export function defaultFetchDeps(): FetchDeps {
 
 export async function createPledge(
   ctx: ServiceCtx,
-  input: { spec: Omit<MilestoneSpec, "windowStartTs">; githubLogin: string; teamWallet?: string; commitSecs: number },
+  input: { spec: Omit<MilestoneSpec, "windowStartTs">; githubLogin: string; teamWallet?: string; commitSecs: number; demo?: boolean },
 ): Promise<Pledge> {
   const now = Math.floor(Date.now() / 1000);
   const spec: MilestoneSpec = { ...input.spec, windowStartTs: now };
@@ -75,6 +75,7 @@ export async function createPledge(
     commitEndTs: v?.commitEndTs ?? now + input.commitSecs,
     createdAt: new Date().toISOString(),
     createdSig: sig,
+    ...(input.demo ? { demo: true } : {}),
   };
   store.upsert(pledge);
   return pledge;
