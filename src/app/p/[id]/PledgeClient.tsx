@@ -19,6 +19,7 @@ export function PledgeClient({ initial, cluster }: { initial: PledgeView; cluste
   const { run, busy, msg, wallet } = useAction();
   const [amt, setAmt] = useState(1);
   const [, tick] = useState(0);
+  const [faucetMsg, setFaucetMsg] = useState("");
   const justPledged = useSearchParams().get("pledged") === "1";
 
   const refresh = useCallback(async () => {
@@ -40,7 +41,7 @@ export function PledgeClient({ initial, cluster }: { initial: PledgeView; cluste
   const faucet = async () => {
     if (!wallet) return;
     const r = await fetch("/api/faucet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet }) }).then((r) => r.json());
-    alert(r.error || `+${r.amount ?? ""} test USDC`);
+    setFaucetMsg(r.error || `+${r.amount ?? ""} test USDC (devnet faucet)`);
     refresh();
   };
 
@@ -58,12 +59,12 @@ export function PledgeClient({ initial, cluster }: { initial: PledgeView; cluste
       <div className="card">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <a href={`https://github.com/${p.spec.repo}`} target="_blank" rel="noreferrer"><b>{p.spec.repo}</b></a>
-          <span className="pill">{v ? STATUS_LABEL[v.status] : "?"}</span>
+          <span className="row" style={{ gap: 6 }}>{p.demo && <span className="pill demo">devnet demo</span>}<span className="pill">{v ? STATUS_LABEL[v.status] : "?"}</span></span>
         </div>
         <h2 style={{ margin: "8px 0" }}>{p.title}</h2>
-        <div className="small mut">{p.templateTitle} · deadline {new Date(p.spec.deadlineTs * 1000).toUTCString()} · pledged by @{p.githubLogin}</div>
+        <div className="small mut">{p.templateTitle} · deadline {new Date(p.spec.deadlineTs * 1000).toUTCString()} · pledged by {p.demo ? `${p.githubLogin} (devnet demo login, operator-listed repo)` : `@${p.githubLogin}`}</div>
         <div className="row" style={{ justifyContent: "space-between", marginTop: 14 }}>
-          <div><div className="big" style={{ color: "var(--yes)" }}>{Math.round(yes * 100)}%</div><div className="mut small">SHIP{v?.launched ? " · live market price" : " · implied by stakes"}</div></div>
+          <div><div className="big" style={{ color: "var(--yes)" }}>{Math.round(yes * 100)}%</div><div className="mut small">SHIP{v?.launched ? (v.status === "trading" ? " · live market price" : " · last market price") : " · implied by stakes"}</div></div>
           <div style={{ textAlign: "right" }}><div className="big" style={{ color: "var(--no)" }}>{100 - Math.round(yes * 100)}%</div><div className="mut small">SLIP</div></div>
         </div>
         <div className="bar"><div style={{ width: `${yes * 100}%` }} /></div>
@@ -117,6 +118,7 @@ export function PledgeClient({ initial, cluster }: { initial: PledgeView; cluste
             {v.status === "settled" && me?.market && (me.market.yes > 0 || me.market.no > 0) && <button className="btn" disabled={busy} onClick={() => act({ action: "claimWinnings" })}>Redeem SHIP/SLIP tokens</button>}
             {cluster !== "mainnet-beta" && <button className="btn ghost" onClick={faucet}>Get test USDC</button>}
           </div>
+          {faucetMsg && <p className="small mut">{faucetMsg}</p>}
           {msg && <p className={msg.ok ? "ok" : "err"}>{msg.text} {msg.link && <a href={msg.link} target="_blank" rel="noreferrer">explorer</a>}</p>}
         </div>
       )}
