@@ -18,6 +18,12 @@ export default function TractionPage() {
   return (
     <>
       <h2>Traction <span className="pill">{t.cluster}</span></h2>
+      {t.cluster !== "mainnet-beta" && (
+        <div className="card" style={{ borderColor: "#6b5a12" }}>
+          <b>{t.cluster} is test money.</b> Every wallet on this page belongs to us: the scripted devnet run and the browser demo&apos;s burner wallets.
+          These numbers show the indexer working end to end. They are <b>not</b> traction.
+        </div>
+      )}
       <p className="mut small">Indexed from chain at {t.generatedAt} by parsing pm-AMM instructions on every Ship-or-Slip vault and market. House, keeper, relayer and team wallets are excluded from user counts and listed below.</p>
       <div className="card"><table><tbody>{rows.map(([k, v]) => <tr key={k}><td>{k}</td><td><b>{v}</b></td></tr>)}</tbody></table>
         <p className="small mut">Including excluded wallets: {t.totalsIncludingExcluded.wallets} wallets, {t.totalsIncludingExcluded.stakeUsdc} USDC staked, {t.totalsIncludingExcluded.swapUsdc} USDC swapped.</p></div>
