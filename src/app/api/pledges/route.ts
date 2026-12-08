@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const token = await getToken({ req, secret: authOptions.secret });
   if (!token?.login) return NextResponse.json({ error: "sign in with GitHub first" }, { status: 401 });
   const body = (await req.json()) as { repo: string; template: MilestoneSpec["template"]; params: MilestoneSpec["params"]; deadlineTs: number; commitSecs: number; teamWallet?: string };
-  const admin = await isRepoAdmin(body.repo, token as { accessToken?: string; dev?: boolean; login?: string });
+  const admin = await isRepoAdmin(body.repo, token as { accessToken?: string; dev?: boolean; demo?: boolean; login?: string });
   if (!admin.ok) return NextResponse.json({ error: admin.reason }, { status: 403 });
   if (!perLogin.take(String(token.login))) return NextResponse.json({ error: "pledge limit reached for today" }, { status: 429 });
   try {
@@ -27,6 +27,7 @@ export async function POST(req: NextRequest) {
       githubLogin: String(token.login),
       teamWallet: body.teamWallet,
       commitSecs: Number(body.commitSecs),
+      demo: !!token.demo,
     });
     return NextResponse.json(await pledgeView(p));
   } catch (e) {
