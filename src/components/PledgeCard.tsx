@@ -13,7 +13,7 @@ export function PledgeCard({ p }: { p: PledgeView }) {
     <Link href={`/p/${p.id}`} className="card" style={{ display: "block", color: "inherit", textDecoration: "none" }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <b>{p.spec.repo}</b>
-        <span className="pill">{v ? STATUS_LABEL[v.status] : "?"}</span>
+        <span className="row" style={{ gap: 6 }}>{p.demo && <span className="pill demo">devnet demo</span>}<span className="pill">{v ? STATUS_LABEL[v.status] : "?"}</span></span>
       </div>
       <div style={{ margin: "8px 0" }}>{p.title}</div>
       <div className="row small mut" style={{ justifyContent: "space-between" }}>
