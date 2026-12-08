@@ -6,6 +6,7 @@
 import type { NextAuthOptions } from "next-auth";
 import GitHubProvider from "next-auth/providers/github";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { DEMO_LOGIN, demoModeEnabled, demoRepoAllowed, demoRepos } from "../core/demo";
 
 /** Dev login: localnet only, and only when no OAuth app is configured or DEV_LOGIN=1. */
 export const devAuthEnabled = () => (process.env.CLUSTER || "localnet") === "localnet" && (!process.env.GITHUB_ID || process.env.DEV_LOGIN === "1");
@@ -28,6 +29,16 @@ export const authOptions: NextAuthOptions = {
           },
         })]
       : []),
+    ...(demoModeEnabled()
+      ? [CredentialsProvider({
+          id: "demo",
+          name: "Devnet demo user",
+          credentials: {},
+          async authorize() {
+            return { id: DEMO_LOGIN, name: DEMO_LOGIN };
+          },
+        })]
+      : []),
   ],
   callbacks: {
     async jwt({ token, account, profile }) {
@@ -38,19 +49,27 @@ export const authOptions: NextAuthOptions = {
       } else if (account?.provider === "dev") {
         token.login = token.name ?? undefined;
         token.dev = true;
+      } else if (account?.provider === "demo") {
+        token.login = DEMO_LOGIN;
+        token.demo = true;
       }
       return token;
     },
     async session({ session, token }) {
       (session as { login?: string; dev?: boolean }).login = token.login as string | undefined;
       (session as { login?: string; dev?: boolean }).dev = !!token.dev;
+      (session as { demo?: boolean }).demo = !!token.demo;
       return session;
     },
   },
 };
 
 /** Is `login` (via its token) an admin of `repo`? Dev logins are trusted on localnet only. */
-export async function isRepoAdmin(repo: string, token: { accessToken?: string; dev?: boolean; login?: string }): Promise<{ ok: boolean; reason?: string }> {
+export async function isRepoAdmin(repo: string, token: { accessToken?: string; dev?: boolean; demo?: boolean; login?: string }): Promise<{ ok: boolean; reason?: string }> {
+  if (token.demo) {
+    if (!demoModeEnabled()) return { ok: false, reason: "demo login is devnet-only and DEMO_MODE is off" };
+    return demoRepoAllowed(repo) ? { ok: true, reason: "devnet demo repo" } : { ok: false, reason: `the devnet demo user may only pledge on: ${demoRepos().join(", ") || "(none configured)"}` };
+  }
   if (token.dev) return devAuthEnabled() ? { ok: true, reason: "dev login (localnet)" } : { ok: false, reason: "dev login disabled" };
   if (!token.accessToken) return { ok: false, reason: "not signed in with GitHub" };
   const r = await fetch(`https://api.github.com/repos/${repo}`, {
