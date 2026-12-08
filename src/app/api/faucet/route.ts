@@ -12,7 +12,7 @@ import { getMint } from "@solana/spl-token";
 import { RateLimiter } from "@/lib/core/relayer";
 
 export const dynamic = "force-dynamic";
-const limiter = new RateLimiter(3, 86_400_000);
+const limiter = new RateLimiter(Number(process.env.FAUCET_PER_DAY || 3), 86_400_000);
 
 export async function POST(req: Request) {
   const c = cluster();
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "bad wallet" }, { status: 400 });
   }
-  if (!limiter.take(wallet) || !limiter.take(`ip:${clientIp(req)}`)) return NextResponse.json({ error: "faucet limit: 3 per day" }, { status: 429 });
+  if (!limiter.take(wallet) || !limiter.take(`ip:${clientIp(req)}`)) return NextResponse.json({ error: "faucet limit reached for today" }, { status: 429 });
   const { kit } = server();
   let faucet;
   try {
