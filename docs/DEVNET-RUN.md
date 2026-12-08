@@ -83,3 +83,62 @@ CLUSTER=devnet npx tsx scripts/devnet-run.ts run        # ~18 min; resumable (st
 CLUSTER=devnet pnpm keeper --once                       # keeper tick for any other devnet pledges
 CLUSTER=devnet npx tsx scripts/balances.ts
 ```
+
+## Browser demo run (Dec 8, 2026): pledge `drift-byykg`, resolved from GitHub
+
+Recorded by `video/record.mjs`: Playwright drove the real app (`next start`, `CLUSTER=devnet DEMO_MODE=1`) in three separate browser
+contexts, each with its own in-browser devnet demo wallet holding **0 SOL**. Every user transaction was signed in the browser and
+fee-paid by the relayer. The keeper (`pnpm keeper`, 15 s ticks) created, launched, resolved and settled. The login was the
+devnet-only demo user, which may pledge only on the operator's `DEMO_REPOS` (here `justwasif/drift`, a public repo of ours).
+The video in `video/` is cut from these recordings.
+
+| Role | Wallet |
+|---|---|
+| team (demo wallet) | [Avd61r17…](https://explorer.solana.com/address/Avd61r17U7tBu1iEpHgrQnfyhWV5omA4dbzQWS6SZA1p?cluster=devnet) |
+| doubter (demo wallet) | [4LfTRPU5…](https://explorer.solana.com/address/4LfTRPU5VN8hdcADhtGTRAxFaQJAYfL8u9QsCk6yn5qj?cluster=devnet) |
+| outsider (demo wallet) | [HhePfEDy…](https://explorer.solana.com/address/HhePfEDyv11Y466CHXeXGj6jHgJq7fFDMXbegUHhsymT?cluster=devnet) |
+
+**Vault** [5PgCmyEw…](https://explorer.solana.com/address/5PgCmyEwC2SSYp4ebsJeZakFJnNaJKSM7ogDuSyxSGFD?cluster=devnet) → **market** [27r2vjEH…](https://explorer.solana.com/address/27r2vjEHGgy7Ks5mhi75KW5rmcsZAtbufvFDEU2M7Zxg?cluster=devnet). Milestone: *justwasif/drift publishes a GitHub release with every CI check passing*, window 13:49:35–14:04:40 UTC.
+
+| # | Step | Tx | Detail |
+|---|---|---|---|
+| 35 | faucet: mint 20 test USDC to team (demo wallet) | [LmLPNMifY4XWmanJ8x2u…](https://explorer.solana.com/tx/LmLPNMifY4XWmanJ8x2uf1ozzMxNa6pkqE6CouVeUBZxrkXa4j6EUyB8hcJdTe1nXn5rqG7YK1DCfMTdgEaDvSU?cluster=devnet) |  |
+| 36 | initialize_bet_vault (app `/api/pledges`, keeper = authority + resolver) | [3XjWkB28bhGFUfd2sHYD…](https://explorer.solana.com/tx/3XjWkB28bhGFUfd2sHYDgh3uLwkih1YU7PYMJwPRaFhaHx4NvhkZpEjr85iXkR8ZKUYdMUMFvN74pBpi7Ko8wJRH?cluster=devnet) | release_ci on justwasif/drift, doubt window 3 min, deadline 14:04:40 UTC |
+| 37 | bet_commit team YES 2 (browser, relayed, 0-SOL wallet, rent top-up) | [2g9pfaw8EE4uxxYWp75Q…](https://explorer.solana.com/tx/2g9pfaw8EE4uxxYWp75QjkYRd2AL9jBdBGBHzr7wXTnYKqmheUP2htiak2MLACLCjQidALK8FmNsvuaGefXU2N3A?cluster=devnet) |  |
+| 38 | faucet: mint 20 test USDC to doubter | [3wN4o4qK3bbVrpKo7sKQ…](https://explorer.solana.com/tx/3wN4o4qK3bbVrpKo7sKQpq4n67hqUqJ7dW8i6gQWgTM8dHg2C1AXzjVybsedt77eDvmkEECNXCqfv9wNjUrvHVc2?cluster=devnet) |  |
+| 39 | bet_commit doubter NO 3 (browser, relayed) | [2FoRDzL45x9FEdTFcmn6…](https://explorer.solana.com/tx/2FoRDzL45x9FEdTFcmn6vpMnd3qNdEtXNYPTyJomdbaiRc6FbimPPnazgrs9FaXCwdfWKHdVeGkM8tjk2BJHWGpc?cluster=devnet) | stakes imply 40% SHIP |
+| 40 | keeper: launch_bet_vault | [5SJWuVfniHVW8ydd5Uzg…](https://explorer.solana.com/tx/5SJWuVfniHVW8ydd5UzgES6zDciqiAb1bhLANg5E5TLbKjn6pRTZUhc4Bg4t8UQyoMSPKvgwa3uXhNR6DDkdwnrD?cluster=devnet) | market 27r2vjEH…, opens at 40% |
+| 41 | faucet: mint 20 test USDC to outsider | [5EhBnLPBwCdbGJ6f81ts…](https://explorer.solana.com/tx/5EhBnLPBwCdbGJ6f81tsT8zcVg9L4D11DXCahVUYBc9cRVfC3tnBQe3kdPD6aiY5xo7BDdVCE9CTpR7qUrE6LQxr?cluster=devnet) |  |
+| 42 | swap outsider usdcToNo 2 (browser, relayed) | [2n25cJj3Py22NHi91X1L…](https://explorer.solana.com/tx/2n25cJj3Py22NHi91X1LQRnqqeDfiJmMKUZrkw8uFp1TjChjQ8Ew6z6yPJ9APTYm6KwEVDFTbbHTQsK9hpRW1URu?cluster=devnet) | got 2.761 SLIP; SHIP 40% → 19% |
+| 43 | swap outsider usdcToYes 1 (browser, relayed) | [5gidQttdSckgCHoLoPLa…](https://explorer.solana.com/tx/5gidQttdSckgCHoLoPLapchVazsAYfuAni4is6iURnxAyr45GG5zNffYtopYRuTTuYouPMTFZmEVrzq6YpcPfQdz?cluster=devnet) | got 3.172 SHIP; SHIP → 44% (the UI showed this only after the clip ended) |
+| 44 | keeper: resolve_bet_vault NO (memo `sos:resolve:no:sha256=a1b300fa…`) | [Ykgn68nHiYoPY7RwmaxW…](https://explorer.solana.com/tx/Ykgn68nHiYoPY7RwmaxWnFtz6UJC3Lxqaad8MeMbmQER6ev2jkE3vJy4gQ8pdrKu6Vv9ntx2EePpBiJUi4NxxHf?cluster=devnet) | GitHub releases API: no release published in the window |
+| 45 | keeper: settle_bet_vault | [3an2AXKZLTTySPB1YuhX…](https://explorer.solana.com/tx/3an2AXKZLTTySPB1YuhXzZZC1HKpC7rmGEGMxvrzXbhmTt3SpdvS3GhaLmzQ7Gpr3P81TSBL1c9jEBCnZUbgkwwC?cluster=devnet) |  |
+| 46 | claim_bet doubter (winner, browser, relayed) | [2LxEYZBrYArZTMNakwTM…](https://explorer.solana.com/tx/2LxEYZBrYArZTMNakwTMvDwjK5s8J6PZJm15iRfszK1nmoPgKkNSwP4ZBaZhgDrQsWLnbtKGPfLk1bwucgM6ULqx?cluster=devnet) | USDC 17.00 → 22.21 (staked 3) |
+| 47 | claim_winnings outsider (browser, relayed) | [8SzD8mbNfqcgoh5TddkE…](https://explorer.solana.com/tx/8SzD8mbNfqcgoh5TddkEsPkCpNnXtEzHCmwPBHdJ7YhTsvUYWK9VdbxUHkzBLa7iGXMDfYpcbybXfgCMb5yJLYg?cluster=devnet) | 2.761 SLIP → USDC 17.00 → 19.76; SHIP worthless |
+
+**Outcome:** SLIPPED. The keeper's GitHub snapshot found one release (`v0.1.0`, published 2026-11-14), outside the window, so it resolved NO.
+The evidence below is the exact file the keeper published (`/api/evidence/5PgCmyEw…`). `sha256(canonical JSON of "evidence")` =
+`a1b300fa3443ebea9c6bb5048a592669009a6a6d3b9c143c29299215f2960ee9`, which is the value in the resolve tx memo.
+
+```json
+{"spec":{"repo":"justwasif/drift","template":"release_ci","params":{},"deadlineTs":1796738680,"windowStartTs":1796737775},
+ "fetchedAt":"2026-12-08T14:04:59.310Z",
+ "sources":["https://api.github.com/repos/justwasif/drift/releases?per_page=30"],
+ "data":{"releases":[{"tag":"v0.1.0","publishedTs":1794681021,"draft":false,"checks":[]}]}}
+```
+
+**Also on devnet today (not part of the recording):**
+- [5c7rvcpxMSvr2MaMobSM…](https://explorer.solana.com/tx/5c7rvcpxMSvr2MaMobSMnhjty3Jyjet1cf8mHS5npRyXdA4tJXZeb7HbbhPYjAgajFUCWzHPwBcXafdezNbkvdNz?cluster=devnet): a faucet mint from a first recording attempt that timed out in the browser before pledging. No vault was created.
+- [5YF621knUARaioLFpuAH…](https://explorer.solana.com/tx/5YF621knUARaioLFpuAHswdvxPf8CsbvSSCCT8eMKAKXPoZG1nKmaq44EQ2gaCtDFjrMVLCrfV14j7i2o6EHGKty?cluster=devnet): `initialize_bet_vault` from a diagnostic `curl` to `/api/pledges` (pledge `drift-um3y0`, vault `2iKbya2d…`). Nobody staked, and it was removed from the app's store. The vault holds only its rent.
+- [2nEDs8SgVp8ytv4PuSBE…](https://explorer.solana.com/tx/2nEDs8SgVp8ytv4PuSBEiC7WiXUEyN1RKK7tpY5cJW7CJHnVaWFELy5uq2a37oUw7oaV2xwX4bZzCFWenKJjVCbd?cluster=devnet): a 1-lamport keeper self-transfer that checked transactions were landing.
+
+**SOL after the run:** keeper 0.2233, relayer 0.2341, house 0.2000 (untouched, because a real doubter staked), faucet 0.1211.
+Before: keeper 0.2564, relayer 0.2389, faucet 0.1241. Total spent ≈ 0.042 SOL.
+
+**Reproduce (≈ 20 min, mostly waiting for the deadline):**
+```bash
+CLUSTER=devnet DEMO_MODE=1 DEMO_REPOS=<owner/repo you control> MIN_MARKET_SECS=600 FAUCET_PER_DAY=12 \
+  NEXTAUTH_URL=http://localhost:3100 npx next build && <same env> npx next start -p 3100 &
+CLUSTER=devnet KEEPER_INTERVAL_SECS=15 HOUSE_SEED_LEAD_SECS=60 npx tsx scripts/keeper.ts &
+DEMO_REPO=<owner/repo> node video/record.mjs        # then: CLUSTER=devnet npx tsx scripts/indexer.ts --once
+```
