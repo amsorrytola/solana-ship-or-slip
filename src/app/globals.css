@@ -19,3 +19,5 @@ label { display:block; margin:10px 0 4px; color:var(--mut); font-size:13px; }
 table { width:100%; border-collapse:collapse; font-size:13px; } td, th { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
 .err { color:var(--no); } .ok { color:var(--yes); }
 code { background:#0f141b; padding:1px 5px; border-radius:5px; font-size:12px; word-break:break-all; }
+.demo-banner { background:#2a2207; border-bottom:1px solid #6b5a12; color:#fde68a; padding:8px 20px; font-size:13px; }
+.pill.demo { border-color:#6b5a12; color:#fde68a; }
