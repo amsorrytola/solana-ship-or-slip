@@ -40,3 +40,20 @@
   - **C**: one-sided `refund_bet`.
 - Total SOL spent was about 0.08 (vault and market rent, ATAs, fees). Remaining: keeper 1.106, relayer 0.489, house 0.200, faucet 0.124.
 - Fixes found along the way: `program_users` now counts distinct *signers* (relayed users don't pay fees) and excludes infra wallets. The faucet mints our devnet mock USDC. Scripts now exit cleanly (an open websocket kept them alive).
+
+## 2026-12-08 (Tue): devnet browser demo, video
+**Gaps found against BOUNTY-IDEA.md and the log above**
+- No browser run of the product had ever happened. The devnet run drove the API from a script, and its milestone was `program_users` (RPC), so resolving from **GitHub state** had not been shown on-chain.
+- GitHub OAuth can't be completed headlessly with the owner's account, and a browser without a wallet extension couldn't sign.
+- The faucet used `alert()`; there was no faucet on the pledge form, so a fresh wallet couldn't pledge; durations were in days and hours, so a short demo window was awkward.
+- The traction page didn't say that devnet numbers are our own wallets.
+- There was no demo video and no script.
+
+**Done**
+- **Devnet demo mode** (`DEMO_MODE=1`, devnet only, `src/lib/core/demo.ts`): a demo-user sign-in limited to the operator's `DEMO_REPOS`, an in-browser burner "Devnet demo wallet" adapter, a banner on every page and a "devnet demo" label on its pledges. Unit tests cover the gating (14 unit tests pass).
+- UI: an inline faucet on the pledge page and the pledge form; the deadline is in hours and the doubt window in minutes; a devnet "not traction" notice; after close, the odds read "last market price"; the faucet limit is configurable (`FAUCET_PER_DAY`); the layout renders at request time, so the banner and cluster pill follow the runtime env.
+- **Browser run on devnet** (Playwright, `video/record.mjs`): pledge `drift-byykg` on `justwasif/drift` (release_ci). Team YES 2, doubter NO 3, keeper launch at 40%, outsider buys SLIP 2 (→ 19%) and SHIP 1, the keeper resolves **NO from GitHub's releases API** (evidence hash in the memo, verified), settle, doubter claims 5.21, outsider redeems. 13 transactions, all user wallets at 0 SOL. Signatures are in DEVNET-RUN.md.
+- Video: `video/ship-or-slip-demo-16x9.mp4` (2:55) and `video/ship-or-slip-short-9x16.mp4` (0:29), rendered by `video/render.mjs` from `video/scenes.mjs`. The voice-over script is `docs/SCRIPT.md`.
+- `playwright@1.65.1` was added as a devDependency (recording only).
+
+**Still open:** the GitHub OAuth round-trip in a real browser, hosting (DB plus deploy), exact quotes, mainnet (not started; gated by `ALLOW_MAINNET`).
